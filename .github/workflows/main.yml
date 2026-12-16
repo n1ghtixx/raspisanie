@@ -28,6 +28,14 @@ jobs:
           done
           echo "Using: $newest"
           unzip -q "$newest" -d src
+      - name: Version
+        run: |
+          VER=$(tr -d ' \r\n' < src/version.txt)
+          if gh release view "v$VER" >/dev/null 2>&1; then VER="$VER.${{ github.run_number }}"; fi
+          echo "Version: $VER"
+          echo "VER=$VER" >> "$GITHUB_ENV"
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Build
         run: gradle -p src :app:assembleRelease --stacktrace
         env:
@@ -35,6 +43,7 @@ jobs:
       - name: Release
         run: |
           cp src/app/build/outputs/apk/release/app-release.apk Raspisanie.apk
-          gh release create "v1.${{ github.run_number }}" Raspisanie.apk --title "Расписание 1.${{ github.run_number }}" --notes-file src/CHANGELOG.md --target "$GITHUB_SHA"
+          gh release create "v$VER" Raspisanie.apk --title "Расписание $VER" --notes-file src/CHANGELOG.md --target "$GITHUB_SHA"
         env:
           GH_TOKEN: ${{ github.token }}
+          
